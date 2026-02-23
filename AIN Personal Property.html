@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AppraiseItNow Strategy Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Neutrals & Earth Tones -->
+    <!-- 
+        Background: #FAFAF9 (Stone 50)
+        Surface: #FFFFFF (White)
+        Text Primary: #44403C (Stone 700)
+        Text Secondary: #78716C (Stone 500)
+        Accent 1 (Primary Action): #B45309 (Amber 700)
+        Accent 2 (Secondary): #57534E (Stone 600)
+        Borders: #E7E5E4 (Stone 200)
+    -->
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #FAFAF9;
+            color: #44403C;
+        }
+        h1, h2, h3, h4 {
+            font-family: 'Playfair Display', serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 400px;
+        }
+        .nav-item.active {
+            border-bottom: 2px solid #B45309;
+            color: #B45309;
+            font-weight: 600;
+        }
+        .tree-connector {
+            width: 2px;
+            background-color: #E7E5E4;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAFAF9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D3D1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #A8A29E; 
+        }
+    </style>
+
+    <!-- Application Structure Plan: 
+         The app is designed as a strategic command center/dashboard.
+         1. Header: Branding and high-level context.
+         2. Navigation: Tab-based system to separate distinct logical areas (Overview, Audience, Content Hub, Competition, Roadmap).
+         3. Dynamic Content Area:
+            - Overview: High-level text summary of the opportunity.
+            - Audience Engine: Interactive grid filtering personas by urgency/trigger to understand user needs.
+            - Hub Architecture: A visual 'tree' built with CSS Grid/Flex (No SVG) representing the Pillar/Spoke model.
+            - Competitive Landscape: Charts comparing SEO strength and gap analysis table.
+            - Roadmap: Interactive timeline showing Q1-Q4 progression and seasonality.
+         4. Footer: Simple copyright.
+         
+         Reasoning: This structure allows stakeholders to "drill down" from the big picture (Executive Summary) to execution details (Roadmap) non-linearly.
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Audience Analysis -> Goal: Emphasize urgency differences -> Method: Interactive Card Grid with Filter -> Logic: Allows quick comparison of "Critical" vs "Low" urgency segments.
+         2. Seasonal Demand -> Goal: Show when to publish content -> Method: Chart.js Line Chart -> Logic: Visualizes the "When" data (Divorce in Jan, Tax in Apr) effectively.
+         3. Competitor Analysis -> Goal: Highlight gaps -> Method: Chart.js Radar/Bar Chart & Comparison Table -> Logic: Quantitative view of "Strength" vs Qualitative view of "Gaps".
+         4. Hub Structure -> Goal: Visualize site architecture -> Method: HTML/CSS Tree Diagram -> Logic: Shows hierarchy clearly without needing external image assets.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-amber-700 font-serif">AppraiseItNow</span>
+                    <span class="ml-2 text-sm text-stone-500 hidden sm:block">| Strategy Hub</span>
+                </div>
+                <div class="flex space-x-8 overflow-x-auto no-scrollbar">
+                    <button onclick="switchTab('overview')" id="nav-overview" class="nav-item active inline-flex items-center px-1 pt-1 text-sm font-medium text-stone-900 border-b-2 border-transparent hover:text-amber-700 whitespace-nowrap">Overview</button>
+                    <button onclick="switchTab('audience')" id="nav-audience" class="nav-item inline-flex items-center px-1 pt-1 text-sm font-medium text-stone-500 border-b-2 border-transparent hover:text-amber-700 hover:border-stone-300 whitespace-nowrap">Audience Engine</button>
+                    <button onclick="switchTab('hub')" id="nav-hub" class="nav-item inline-flex items-center px-1 pt-1 text-sm font-medium text-stone-500 border-b-2 border-transparent hover:text-amber-700 hover:border-stone-300 whitespace-nowrap">Hub Architecture</button>
+                    <button onclick="switchTab('competition')" id="nav-competition" class="nav-item inline-flex items-center px-1 pt-1 text-sm font-medium text-stone-500 border-b-2 border-transparent hover:text-amber-700 hover:border-stone-300 whitespace-nowrap">Competitor Gaps</button>
+                    <button onclick="switchTab('roadmap')" id="nav-roadmap" class="nav-item inline-flex items-center px-1 pt-1 text-sm font-medium text-stone-500 border-b-2 border-transparent hover:text-amber-700 hover:border-stone-300 whitespace-nowrap">Seasonal Roadmap</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- SECTION: OVERVIEW -->
+        <section id="overview" class="space-y-8 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm p-8 border border-stone-100">
+                <h2 class="text-3xl font-serif text-stone-900 mb-4">Executive Strategy Summary</h2>
+                <p class="text-lg text-stone-600 leading-relaxed mb-6">
+                    The personal property appraisal market is currently cluttered with irrelevant real estate content. AppraiseItNow has a unique opportunity to dominate this niche by shifting from scattered blog posts to a cohesive <strong>Hub-and-Pillar Architecture</strong>.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                    <div class="bg-stone-50 p-6 rounded-lg border-l-4 border-amber-600">
+                        <h3 class="font-bold text-stone-800 mb-2">The Opportunity</h3>
+                        <p class="text-sm text-stone-600">Fill massive SERP gaps for high-intent queries (Divorce, Probate, IRS Forms) where users currently find only real estate advice.</p>
+                    </div>
+                    <div class="bg-stone-50 p-6 rounded-lg border-l-4 border-stone-500">
+                        <h3 class="font-bold text-stone-800 mb-2">The Strategy</h3>
+                        <p class="text-sm text-stone-600">Align content production with high-emotion life events: <strong>Death, Divorce, Disaster, and Donation</strong>.</p>
+                    </div>
+                    <div class="bg-stone-50 p-6 rounded-lg border-l-4 border-amber-800">
+                        <h3 class="font-bold text-stone-800 mb-2">The Goal</h3>
+                        <p class="text-sm text-stone-600">Establish authority through specific "Moats": Cost Transparency, Divorce Specifics, and Interactive Tools.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: AUDIENCE ENGINE -->
+        <section id="audience" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                <h2 class="text-2xl font-serif text-stone-900 mb-2">Audience Segments & Personas</h2>
+                <p class="text-stone-600 mb-6">
+                    Our audience is defined not just by demographics, but by <strong>emotional triggers</strong> and <strong>urgency</strong>. Select a filter below to see how our content strategy pivots for each group.
+                </p>
+
+                <!-- Filters -->
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="filterPersonas('all')" class="px-4 py-2 rounded-full text-sm font-medium bg-stone-800 text-white hover:bg-stone-700 transition-colors focus:ring-2 focus:ring-offset-2 focus:ring-stone-500">All Segments</button>
+                    <button onclick="filterPersonas('Critical')" class="px-4 py-2 rounded-full text-sm font-medium bg-red-100 text-red-800 hover:bg-red-200 transition-colors">Critical Urgency</button>
+                    <button onclick="filterPersonas('High')" class="px-4 py-2 rounded-full text-sm font-medium bg-orange-100 text-orange-800 hover:bg-orange-200 transition-colors">High Urgency</button>
+                    <button onclick="filterPersonas('Moderate')" class="px-4 py-2 rounded-full text-sm font-medium bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors">Moderate Urgency</button>
+                </div>
+
+                <!-- Persona Grid -->
+                <div id="persona-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Content populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: HUB ARCHITECTURE -->
+        <section id="hub" class="hidden space-y-8">
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-stone-200">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-serif text-stone-900 mb-2">The Hub-and-Spoke Model</h2>
+                    <p class="text-stone-600">
+                        Visualizing the information architecture. The <strong>Pillar Page</strong> anchors the strategy, linking out to specific <strong>Spoke Clusters</strong> that capture long-tail, high-intent traffic.
+                    </p>
+                </div>
+
+                <!-- Architecture Diagram (CSS Flex/Grid) -->
+                <div class="flex flex-col items-center w-full overflow-x-auto pb-8">
+                    
+                    <!-- Level 1: Pillar -->
+                    <div class="w-64 bg-stone-800 text-white p-6 rounded-xl shadow-lg text-center relative mb-12 z-10">
+                        <h3 class="font-bold text-lg mb-1">PILLAR PAGE</h3>
+                        <p class="text-xs text-stone-300">"The Ultimate Guide to Personal Property Appraisal"</p>
+                        <div class="absolute -bottom-12 left-1/2 transform -translate-x-1/2 w-0.5 h-12 bg-stone-300"></div>
+                    </div>
+
+                    <!-- Connectors -->
+                    <div class="relative w-full max-w-4xl h-0.5 bg-stone-300 mb-12 hidden md:block">
+                        <div class="absolute top-0 left-1/6 w-0.5 h-12 bg-stone-300 transform translate-y-0"></div> <!-- Left Connector -->
+                        <div class="absolute top-0 left-1/2 w-0.5 h-12 bg-stone-300 transform translate-y-0 -translate-x-1/2"></div> <!-- Center Connector -->
+                        <div class="absolute top-0 right-1/6 w-0.5 h-12 bg-stone-300 transform translate-y-0"></div> <!-- Right Connector -->
+                    </div>
+
+                    <!-- Level 2: Clusters -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl">
+                        
+                        <!-- Cluster 1 -->
+                        <div class="flex flex-col items-center">
+                            <div class="bg-amber-50 border border-amber-200 p-5 rounded-lg w-full text-center shadow-sm mb-4 relative">
+                                <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 w-0.5 h-12 bg-stone-300 md:hidden"></div> <!-- Mobile Connector -->
+                                <h4 class="font-bold text-amber-800">Appraisal Purposes</h4>
+                                <p class="text-xs text-amber-600 mb-3">(High Intent)</p>
+                                <ul class="text-sm text-left space-y-2 bg-white p-3 rounded border border-amber-100">
+                                    <li class="flex items-start"><span class="mr-2 text-amber-500">❖</span> Divorce Valuation</li>
+                                    <li class="flex items-start"><span class="mr-2 text-amber-500">❖</span> Estate & Probate (State Specific)</li>
+                                    <li class="flex items-start"><span class="mr-2 text-amber-500">❖</span> Charitable Donation (IRS 8283)</li>
+                                    <li class="flex items-start"><span class="mr-2 text-amber-500">❖</span> Insurance Claims</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Cluster 2 -->
+                        <div class="flex flex-col items-center">
+                            <div class="bg-stone-50 border border-stone-200 p-5 rounded-lg w-full text-center shadow-sm mb-4 relative">
+                                <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 w-0.5 h-12 bg-stone-300 md:hidden"></div> <!-- Mobile Connector -->
+                                <h4 class="font-bold text-stone-800">Asset Categories</h4>
+                                <p class="text-xs text-stone-500 mb-3">(Scalable SEO)</p>
+                                <ul class="text-sm text-left space-y-2 bg-white p-3 rounded border border-stone-100">
+                                    <li class="flex items-start"><span class="mr-2 text-stone-400">❖</span> Jewelry & Watches</li>
+                                    <li class="flex items-start"><span class="mr-2 text-stone-400">❖</span> Fine Art & Sculpture</li>
+                                    <li class="flex items-start"><span class="mr-2 text-stone-400">❖</span> Antiques & Furniture</li>
+                                    <li class="flex items-start"><span class="mr-2 text-stone-400">❖</span> Collectibles (Coins, Cars)</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Cluster 3 -->
+                        <div class="flex flex-col items-center">
+                            <div class="bg-blue-50 border border-blue-200 p-5 rounded-lg w-full text-center shadow-sm mb-4 relative">
+                                <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 w-0.5 h-12 bg-stone-300 md:hidden"></div> <!-- Mobile Connector -->
+                                <h4 class="font-bold text-blue-800">Trust & Education</h4>
+                                <p class="text-xs text-blue-600 mb-3">(Conversion)</p>
+                                <ul class="text-sm text-left space-y-2 bg-white p-3 rounded border border-blue-100">
+                                    <li class="flex items-start"><span class="mr-2 text-blue-500">❖</span> <strong>Cost Guide</strong> (Priority)</li>
+                                    <li class="flex items-start"><span class="mr-2 text-blue-500">❖</span> Credentials (ASA vs ISA)</li>
+                                    <li class="flex items-start"><span class="mr-2 text-blue-500">❖</span> Online vs In-Person</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: COMPETITOR ANALYSIS -->
+        <section id="competition" class="hidden space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Chart Section -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h2 class="text-xl font-serif text-stone-900 mb-4">Competitor Landscape vs. AppraiseItNow Potential</h2>
+                    <p class="text-sm text-stone-600 mb-6">
+                        Comparing current market leaders against our proposed strategy. We aim to win on "Trust" and "Educational Depth" (Cost/Divorce).
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="competitorChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Strategic Gap Table -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 flex flex-col">
+                    <h2 class="text-xl font-serif text-stone-900 mb-4">Strategic "Moats" to Build</h2>
+                    <p class="text-sm text-stone-600 mb-4">Four critical areas where competitors are failing, creating an opening for AppraiseItNow.</p>
+                    
+                    <div class="overflow-hidden rounded-lg border border-stone-200 flex-grow">
+                        <table class="min-w-full divide-y divide-stone-200">
+                            <thead class="bg-stone-50">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-stone-500 uppercase tracking-wider">Gap Identified</th>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-stone-500 uppercase tracking-wider">Priority</th>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-stone-500 uppercase tracking-wider">Our Strategy</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-stone-200 text-sm">
+                                <tr class="hover:bg-amber-50 transition-colors">
+                                    <td class="px-4 py-4 whitespace-nowrap font-medium text-stone-900">Cost Transparency</td>
+                                    <td class="px-4 py-4 whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Critical</span></td>
+                                    <td class="px-4 py-4 text-stone-600">Definitive guide to fees (Per item vs Hourly)</td>
+                                </tr>
+                                <tr class="hover:bg-amber-50 transition-colors">
+                                    <td class="px-4 py-4 whitespace-nowrap font-medium text-stone-900">Divorce Specifics</td>
+                                    <td class="px-4 py-4 whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Critical</span></td>
+                                    <td class="px-4 py-4 text-stone-600">Specialized content to strip out real estate noise</td>
+                                </tr>
+                                <tr class="hover:bg-amber-50 transition-colors">
+                                    <td class="px-4 py-4 whitespace-nowrap font-medium text-stone-900">Video Education</td>
+                                    <td class="px-4 py-4 whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">High</span></td>
+                                    <td class="px-4 py-4 text-stone-600">YouTube series: "Appraisal Day Vlogs"</td>
+                                </tr>
+                                <tr class="hover:bg-amber-50 transition-colors">
+                                    <td class="px-4 py-4 whitespace-nowrap font-medium text-stone-900">Interactive Tools</td>
+                                    <td class="px-4 py-4 whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">High</span></td>
+                                    <td class="px-4 py-4 text-stone-600">"Do I Need an Appraisal?" Quiz</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ROADMAP -->
+        <section id="roadmap" class="hidden space-y-8">
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-serif text-stone-900 mb-2">Seasonal Implementation Roadmap</h2>
+                <p class="text-stone-600 mb-8">
+                    Content production is timed to match peak search interest for specific triggers (Divorce in January, Taxes in April).
+                </p>
+
+                <!-- Seasonal Trend Chart -->
+                <div class="mb-10">
+                    <h3 class="text-lg font-semibold text-stone-800 mb-4">Search Demand Seasonality by Topic</h3>
+                    <div class="chart-container h-80">
+                        <canvas id="seasonalityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Quarterly Breakdown -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Q1 -->
+                    <div class="bg-stone-50 p-5 rounded-lg border-t-4 border-blue-500 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-lg text-stone-900">Q1: Jan-Mar</h3>
+                            <span class="text-xs font-semibold bg-blue-100 text-blue-800 px-2 py-1 rounded">Compliance</span>
+                        </div>
+                        <p class="text-sm font-medium text-stone-700 mb-2">Focus:</p>
+                        <p class="text-sm text-stone-600 mb-4">Divorce filings (Jan surge) & Tax Prep (Donations).</p>
+                        <hr class="border-stone-200 mb-3">
+                        <p class="text-xs text-stone-500 uppercase tracking-wide">Key Asset</p>
+                        <p class="text-sm font-semibold text-amber-700">"Divorce Executor’s Checklist for Tangible Assets"</p>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="bg-stone-50 p-5 rounded-lg border-t-4 border-green-500 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-lg text-stone-900">Q2: Apr-Jun</h3>
+                            <span class="text-xs font-semibold bg-green-100 text-green-800 px-2 py-1 rounded">Transition</span>
+                        </div>
+                        <p class="text-sm font-medium text-stone-700 mb-2">Focus:</p>
+                        <p class="text-sm text-stone-600 mb-4">Moving, Downsizing & Spring Cleaning.</p>
+                        <hr class="border-stone-200 mb-3">
+                        <p class="text-xs text-stone-500 uppercase tracking-wide">Key Asset</p>
+                        <p class="text-sm font-semibold text-amber-700">"Downsizing 101: What to Keep vs. Sell"</p>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="bg-stone-50 p-5 rounded-lg border-t-4 border-red-500 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-lg text-stone-900">Q3: Jul-Sep</h3>
+                            <span class="text-xs font-semibold bg-red-100 text-red-800 px-2 py-1 rounded">Protection</span>
+                        </div>
+                        <p class="text-sm font-medium text-stone-700 mb-2">Focus:</p>
+                        <p class="text-sm text-stone-600 mb-4">Insurance Renewals & Disaster Prep.</p>
+                        <hr class="border-stone-200 mb-3">
+                        <p class="text-xs text-stone-500 uppercase tracking-wide">Key Asset</p>
+                        <p class="text-sm font-semibold text-amber-700">"Home Inventory Guide for Insurance"</p>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div class="bg-stone-50 p-5 rounded-lg border-t-4 border-purple-500 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-bold text-lg text-stone-900">Q4: Oct-Dec</h3>
+                            <span class="text-xs font-semibold bg-purple-100 text-purple-800 px-2 py-1 rounded">Legacy</span>
+                        </div>
+                        <p class="text-sm font-medium text-stone-700 mb-2">Focus:</p>
+                        <p class="text-sm text-stone-600 mb-4">Year-end Charitable Giving & Estate Planning.</p>
+                        <hr class="border-stone-200 mb-3">
+                        <p class="text-xs text-stone-500 uppercase tracking-wide">Key Asset</p>
+                        <p class="text-sm font-semibold text-amber-700">"IRS Deadlines & Tax Season Prep"</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-4 md:mb-0">
+                <span class="text-xl font-serif text-stone-200">AppraiseItNow</span>
+                <p class="text-xs mt-1">Personal Property Appraisal Hub Strategy</p>
+            </div>
+            <div class="text-sm">
+                Generated based on Strategy Blueprint v1.0
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Data Store
+        const personas = [
+            { name: "The Grieving Executor", trigger: "Death / Probate", urgency: "Critical", need: "USPAP-compliant estate guides, empathy-led process", desc: "Adults 40-70 handling a deceased family member's estate. Overwhelmed and fearful of IRS mistakes." },
+            { name: "The Divorcing Spouse", trigger: "Divorce Filing", urgency: "Critical", need: "Impartiality, equitable distribution expertise", desc: "Adults 30-60 requiring fair market value for court mandates. Stressed and financially anxious." },
+            { name: "The Insurance Claimant", trigger: "Post-Loss (Fire/Theft)", urgency: "High", need: "Replacement-value documentation, advocacy", desc: "Homeowners facing tragedy. Need documentation to prove value to adjusters." },
+            { name: "The Charitable Donor", trigger: "IRS Tax Filing", urgency: "Moderate", need: "Form 8283 compliance, 'Qualified Appraiser'", desc: "High-net-worth individuals advised by CPAs. Focused on tax deductions and IRS compliance." },
+            { name: "The Downsizer", trigger: "Retirement / Moving", urgency: "Low", need: "'What's it worth?' checklists, liquidation advice", desc: "Baby boomers (62-80) dealing with nostalgia and decision fatigue. Flexible timeline." }
+        ];
+
+        // --- Core Functions ---
+
+        function switchTab(tabId) {
+            // Update Navigation UI
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active', 'text-stone-900', 'border-stone-900'));
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.add('text-stone-500', 'border-transparent'));
+            
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.add('active', 'text-stone-900', 'border-stone-900');
+            activeBtn.classList.remove('text-stone-500', 'border-transparent');
+
+            // Hide all Sections
+            ['overview', 'audience', 'hub', 'competition', 'roadmap'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('hidden');
+                el.classList.remove('animate-fade-in'); // Reset animation
+            });
+
+            // Show Selected Section
+            const selectedSection = document.getElementById(tabId);
+            selectedSection.classList.remove('hidden');
+            
+            // Render Charts if necessary (Chart.js needs visible canvas to render sizes correctly)
+            if (tabId === 'competition') {
+                renderCompetitorChart();
+            } else if (tabId === 'roadmap') {
+                renderSeasonalityChart();
+            }
+        }
+
+        function renderPersonaGrid(filterUrgency = 'all') {
+            const grid = document.getElementById('persona-grid');
+            grid.innerHTML = '';
+
+            const filtered = filterUrgency === 'all' 
+                ? personas 
+                : personas.filter(p => p.urgency.includes(filterUrgency));
+
+            filtered.forEach(p => {
+                // Color coding tags
+                let urgencyColor = 'bg-stone-100 text-stone-800';
+                if(p.urgency.includes('Critical')) urgencyColor = 'bg-red-100 text-red-800';
+                if(p.urgency.includes('High')) urgencyColor = 'bg-orange-100 text-orange-800';
+                if(p.urgency.includes('Moderate')) urgencyColor = 'bg-blue-100 text-blue-800';
+                if(p.urgency.includes('Low')) urgencyColor = 'bg-green-100 text-green-800';
+
+                const card = document.createElement('div');
+                card.className = 'bg-white p-6 rounded-lg border border-stone-200 card-hover transition-all duration-300';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-lg font-bold text-stone-900 font-serif">${p.name}</h3>
+                        <span class="text-xs px-2 py-1 rounded-full font-semibold ${urgencyColor}">${p.urgency}</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs text-stone-500 uppercase tracking-wide">Trigger Event</p>
+                            <p class="text-sm font-medium text-stone-800">${p.trigger}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-stone-500 uppercase tracking-wide">Primary Need</p>
+                            <p class="text-sm text-stone-600">${p.need}</p>
+                        </div>
+                        <div class="pt-2 border-t border-stone-100 mt-2">
+                            <p class="text-xs text-stone-500 italic">"${p.desc}"</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterPersonas(urgency) {
+            renderPersonaGrid(urgency);
+        }
+
+        // --- Chart Management ---
+        let compChartInstance = null;
+        let seasonChartInstance = null;
+
+        function renderCompetitorChart() {
+            if (compChartInstance) return; // Prevent re-rendering if exists
+            
+            const ctx = document.getElementById('competitorChart').getContext('2d');
+            
+            const data = {
+                labels: ['SEO Strength', 'Trust/Authority', 'Pricing Clarity', 'User Experience', 'Specialized Content'],
+                datasets: [
+                    {
+                        label: 'Competitor Avg (Mearto/Prestige)',
+                        data: [7, 8, 3, 6, 4],
+                        backgroundColor: 'rgba(120, 113, 108, 0.2)', // Stone 500
+                        borderColor: 'rgba(120, 113, 108, 1)',
+                        pointBackgroundColor: 'rgba(120, 113, 108, 1)',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'AppraiseItNow (Target)',
+                        data: [9, 9, 9, 8, 9], // High scores on Clarity and Specialization
+                        backgroundColor: 'rgba(180, 83, 9, 0.2)', // Amber 700
+                        borderColor: 'rgba(180, 83, 9, 1)',
+                        pointBackgroundColor: 'rgba(180, 83, 9, 1)',
+                        borderWidth: 2
+                    }
+                ]
+            };
+
+            const config = {
+                type: 'radar',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#E7E5E4' },
+                            grid: { color: '#E7E5E4' },
+                            pointLabels: {
+                                font: { size: 12, family: "'Outfit', sans-serif" },
+                                color: '#44403C'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 10
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            };
+
+            compChartInstance = new Chart(ctx, config);
+        }
+
+        function renderSeasonalityChart() {
+            if (seasonChartInstance) return;
+
+            const ctx = document.getElementById('seasonalityChart').getContext('2d');
+
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            
+            const data = {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Divorce Filings',
+                        data: [90, 80, 70, 60, 50, 55, 60, 65, 70, 60, 50, 40], // Peak Jan
+                        borderColor: '#EF4444', // Red (Conflict)
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Charitable Donations',
+                        data: [30, 20, 20, 30, 20, 20, 20, 25, 40, 60, 80, 100], // Peak Dec
+                        borderColor: '#A855F7', // Purple (Legacy)
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Moving/Downsizing',
+                        data: [20, 30, 40, 60, 85, 95, 85, 70, 50, 40, 30, 20], // Peak Summer
+                        borderColor: '#22C55E', // Green (Transition)
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Tax Prep',
+                        data: [40, 80, 95, 100, 20, 10, 10, 10, 30, 40, 50, 60], // Peak Apr
+                        borderColor: '#3B82F6', // Blue (Planning)
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.4
+                    }
+                ]
+            };
+
+            const config = {
+                type: 'line',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        }
+                    },
+                    scales: {
+                        y: {
+                            display: false, // Qualitative magnitude
+                            grid: { display: false }
+                        },
+                        x: {
+                            grid: { color: '#F5F5F4' }
+                        }
+                    }
+                }
+            };
+
+            seasonChartInstance = new Chart(ctx, config);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPersonaGrid();
+            // Start on Overview
+            switchTab('overview');
+        });
+
+    </script>
+</body>
+</html>
